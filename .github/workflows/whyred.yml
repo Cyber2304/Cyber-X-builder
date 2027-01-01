@@ -1,0 +1,62 @@
+name: whyred
+on:
+  workflow_dispatch:
+    inputs:
+      lto:
+        default: full
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Paket
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex libssl-dev libelf-dev zip cpio gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
+      - name: Source whyred
+        run: |
+          git clone -b Cyber_X_st99 https://github.com/Cyber2304/Cyber-X-base-lavender src
+          cd src
+          git checkout -q 3917030a8ab6bad2a632780ec5c679ffd7ccff9a
+          git submodule update --init KernelSU
+          git apply --whitespace=nowarn ../whyred.patch
+          F=KernelSU/kernel/manager/apk_sign.c
+          sed -i '/EXPECTED_HASH_KOWX712 }/a\    { 0x3e6, "79e590113c4c4c0c222978e413a5faa801666957b1212a328e46c00c69821bf7" }, // KernelSU-Next\n    { 0x2cc, "2d89b50aaf1db013c2b6738f973f48b62ea21a3a8d7216bfec3521065d448458" }, // FinaSU' $F
+          grep -q FinaSU $F
+          git clone --depth=1 -b nexus-14 https://gitlab.com/Project-Nexus/nexus-clang.git clang
+          git clone --depth=1 https://github.com/Projects-aRise/AnyKernel3 ak
+      - name: Swap
+        run: |
+          D=/mnt; [ "$(df --output=avail -BG /mnt | tail -1 | tr -dc 0-9)" -ge 26 ] || D=
+          sudo fallocate -l 24G $D/swap-lto
+          sudo chmod 600 $D/swap-lto
+          sudo mkswap $D/swap-lto
+          sudo swapon $D/swap-lto
+      - name: Build
+        shell: bash
+        run: |
+          cd src
+          export PATH="$PWD/clang/bin:$PATH" ARCH=arm64 SUBARCH=arm64
+          M="make O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 LD=ld.lld AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip READELF=llvm-readelf OBJSIZE=llvm-size CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-"
+          $M whyred_defconfig
+          if [ "${{ inputs.lto }}" = "nolto" ]; then
+            scripts/config --file out/.config -d LTO_CLANG -e LTO_NONE
+            $M olddefconfig
+          fi
+          $M -j"$(nproc)" 2>&1 | tee error.log
+          test -f out/arch/arm64/boot/Image.gz-dtb
+      - name: Zip
+        run: |
+          cd src/ak
+          sed -i 's/^device.name1=.*/device.name1=whyred/; s/^kernel.string=.*/kernel.string=Cyber-X-Stable/' anykernel.sh
+          cp ../out/arch/arm64/boot/Image.gz-dtb .
+          zip -r9 "../Cyber-X-Stable-whyred-${{ inputs.lto }}.zip" . -x '.git*' README.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kernel-zip
+          path: src/Cyber-X-Stable-whyred-*.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: error-log
+          path: src/error.log
