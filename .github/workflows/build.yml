@@ -15,6 +15,14 @@ jobs:
           sudo apt-get install -y bc bison flex libssl-dev libelf-dev zip cpio gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
       - name: Pasang patch
         run: bash apply-cyber-x-stable.sh
+      - name: Swap
+        run: |
+          D=/mnt; [ "$(df --output=avail -BG /mnt | tail -1 | tr -dc 0-9)" -ge 26 ] || D=
+          sudo fallocate -l 24G $D/swap-lto
+          sudo chmod 600 $D/swap-lto
+          sudo mkswap $D/swap-lto
+          sudo swapon $D/swap-lto
+          free -h; df -h / /mnt
       - name: Build
         run: |
           cd Cyber-X-Stable
@@ -24,7 +32,7 @@ jobs:
           name: kernel-zip
           path: Cyber-X-Stable/AnyKernel3/Cyber-X-Stable-*.zip
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always()
         with:
           name: error-log
           path: Cyber-X-Stable/error.log
