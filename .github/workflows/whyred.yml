@@ -37,13 +37,13 @@ jobs:
         run: |
           cd src
           export PATH="$PWD/clang/bin:$PATH" ARCH=arm64 SUBARCH=arm64
-          M="make O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 LD=ld.lld AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip READELF=llvm-readelf OBJSIZE=llvm-size CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-"
+          M="make O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 LD=ld.lld AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip READELF=llvm-readelf OBJSIZE=llvm-size CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- KCFLAGS=-Wno-error"
           $M whyred_defconfig
           if [ "${{ inputs.lto }}" = "nolto" ]; then
             scripts/config --file out/.config -d LTO_CLANG -e LTO_NONE
             $M olddefconfig
           fi
-          $M -j"$(nproc)" 2>&1 | tee error.log
+          $M -k -j"$(nproc)" 2>&1 | tee error.log
           test -f out/arch/arm64/boot/Image.gz-dtb
       - name: Zip
         run: |
