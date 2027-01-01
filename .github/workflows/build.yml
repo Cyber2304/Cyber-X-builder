@@ -1,0 +1,30 @@
+name: build
+on:
+  workflow_dispatch:
+    inputs:
+      varian:
+        default: old
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Paket
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex libssl-dev libelf-dev zip cpio gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
+      - name: Pasang patch
+        run: bash apply-cyber-x-stable.sh
+      - name: Build
+        run: |
+          cd Cyber-X-Stable
+          bash build.sh "--${{ inputs.varian }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kernel-zip
+          path: Cyber-X-Stable/AnyKernel3/Cyber-X-Stable-*.zip
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: error-log
+          path: Cyber-X-Stable/error.log
