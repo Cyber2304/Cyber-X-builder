@@ -33,7 +33,7 @@ jobs:
           if [ "${{ inputs.tahap }}" = "1" ]; then
             sed -i -E '/CONFIG_(CPU_INPUT_BOOST|INPUT_BOOST_\w+|DEVFREQ_BOOST|CPU_FREQ_DEFAULT_GOV_SCHEDUTIL)[= ]/d' $C
           fi
-          M="make O=out ARCH=arm64 CC=clang-18 CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- KCFLAGS=-Wno-error"
+          M="make O=out ARCH=arm64 CC=clang-18 CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- CROSS_COMPILE_COMPAT=arm-linux-gnueabi- KCFLAGS=-Wno-error"
           $M whyred_defconfig
           grep -q "^CONFIG_LTO_CLANG=y" out/.config && exit 1
           $M -k -j"$(nproc)" 2>&1 | tee error.log
