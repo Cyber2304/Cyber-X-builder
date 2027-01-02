@@ -15,7 +15,7 @@ jobs:
           sudo apt-get install -y bc bison flex libssl-dev libelf-dev zip cpio gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
       - name: Source whyred
         run: |
-          git clone -b Cyber_X_st99 https://github.com/Cyber2304/Cyber-X-base-lavender src
+          git clone -b Cyber_X_st99 https://github.com/Cyber2304/Cyber-X-whyred src
           cd src
           git checkout -q 3917030a8ab6bad2a632780ec5c679ffd7ccff9a
           git submodule update --init KernelSU
