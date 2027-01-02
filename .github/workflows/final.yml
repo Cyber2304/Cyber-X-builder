@@ -19,9 +19,9 @@ jobs:
         shell: bash
         run: |
           cd src
-          M="make O=out ARCH=arm64 CC=clang-18 CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- CROSS_COMPILE_COMPAT=arm-linux-gnueabi- KCFLAGS=-Wno-error"
-          $M whyred_defconfig
-          $M -j"$(nproc)" 2>&1 | tee error.log
+          M="make O=out ARCH=arm64 CC=clang-18 CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- CROSS_COMPILE_COMPAT=arm-linux-gnueabi- KCFLAGS='-Wno-error -Wno-strict-prototypes'"
+          eval "$M whyred_defconfig"
+          eval "$M -j$(nproc)" 2>&1 | tee error.log
           test -f out/arch/arm64/boot/Image.gz-dtb
       - name: Zip
         run: |
