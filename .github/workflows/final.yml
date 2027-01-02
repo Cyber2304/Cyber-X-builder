@@ -1,0 +1,40 @@
+name: final
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Paket
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex libssl-dev libelf-dev zip cpio gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi clang-18
+      - name: Source
+        run: |
+          git clone -b Cyber_X_st99 https://github.com/Cyber2304/Cyber-X-base-lavender src
+          cd src
+          git submodule update --init KernelSU
+          git -C KernelSU apply ../patches/ksu-extra-managers.patch
+          git clone --depth=1 https://github.com/Projects-aRise/AnyKernel3 ak
+      - name: Build
+        shell: bash
+        run: |
+          cd src
+          M="make O=out ARCH=arm64 CC=clang-18 CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- CROSS_COMPILE_COMPAT=arm-linux-gnueabi- KCFLAGS=-Wno-error"
+          $M whyred_defconfig
+          $M -j"$(nproc)" 2>&1 | tee error.log
+          test -f out/arch/arm64/boot/Image.gz-dtb
+      - name: Zip
+        run: |
+          cd src/ak
+          sed -i 's/^device.name1=.*/device.name1=whyred/; s/^kernel.string=.*/kernel.string=Cyber-X-Stable/' anykernel.sh
+          cp ../out/arch/arm64/boot/Image.gz-dtb .
+          zip -r9 ../Cyber-X-Stable-whyred.zip . -x '.git*' README.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kernel-zip
+          path: src/Cyber-X-Stable-whyred.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: error-log
+          path: src/error.log
